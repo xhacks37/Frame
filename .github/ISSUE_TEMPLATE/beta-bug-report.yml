@@ -1,0 +1,44 @@
+name: Beta build issue
+description: Report a problem with a beta-channel build of Photo Frame
+title: "[Beta build] "
+labels: [beta, bug]
+body:
+  - type: input
+    id: frame
+    attributes:
+      label: Which frame?
+      description: Frame name or Tailscale IP (e.g. MomsFrame)
+      placeholder: MomsFrame
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected to happen instead.
+      placeholder: "The slideshow stopped, colors were wrong, touch came back..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Steps that make it happen again, if you know them.
+      placeholder: |
+        1. Opened ...
+        2. Toggled ...
+        3. Saw ...
+  - type: checkboxes
+    id: beta-context
+    attributes:
+      label: Beta context
+      description: Helps rule out known beta behaviour.
+      options:
+        - label: This frame is enrolled in the beta channel (Settings → Frame options → Enroll in beta)
+          required: true
+        - label: I know admin toggles reboot the frame automatically — that's a feature, not a bug
+  - type: textarea
+    id: extra
+    attributes:
+      label: Extra context (optional)
+      description: Dates/times, what changed right before it happened, anything else useful.

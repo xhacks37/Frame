@@ -124,6 +124,11 @@ main { flex: 1; padding: 22px; max-width: 95vw; width: 100%; margin: 0 auto; dis
 .hdr-btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
 .hdr-btn-danger:hover { border-color: #e05252; color: #ffa3a3; }
 
+/* Beta issue button — sits next to Shutdown, opens GitHub with the beta-bug-report template.
+   Only shown on frames enrolled in beta (app.js sets body[data-beta="1"] from /api/config). */
+.hdr-btn-beta { text-decoration: none; border-color: rgba(255, 179, 71, .4); }
+body:not([data-beta="1"]) #betaIssueBtn { display: none; }
+
 /* browser display link (header) */
 .btn-display {
   cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 8px;
