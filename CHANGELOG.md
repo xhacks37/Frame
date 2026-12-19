@@ -52,7 +52,8 @@ The first build designed for designers and testers. Install with `--beta` to get
 
 ## [Unreleased]
 
-Nothing pending on `beta` beyond this release.
+### Changed
+- Settings header branding: the title is now this frame's hostname and the subtitle its version (e.g. `MomsFrame` / `v1.0.0`) instead of "Photo Frame — config & playback". Long hostnames ellipsize; non-beta frames keep the default wording only until loaded.
 
 ---
 

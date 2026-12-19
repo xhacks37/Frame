@@ -22,7 +22,7 @@ header.topbar {
 }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand-icon { font-size: 30px; }
-.brand h1 { margin: 0; font-size: 20px; letter-spacing: .4px; }
+.brand h1 { margin: 0; font-size: 20px; letter-spacing: .4px; max-width: 42vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tagline { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
 .actions { display: flex; gap: 10px; }
 .upload-btn {

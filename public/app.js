@@ -835,6 +835,10 @@ function applyDesignMarks(marks) {
     .then(([c, m]) => {
       if (c && c.beta) document.body.dataset.beta = '1';
       applyDesignMarks(m || {});
+      // Brand header: this frame's hostname as the title, its version as the subtitle.
+      const t = document.getElementById('frameTitle'), s = document.getElementById('frameSubtitle');
+      if (c && t && c.hostname) t.textContent = c.hostname;
+      if (c && s && c.version && c.version !== 'unknown') s.textContent = 'v' + c.version;
     }).catch(() => {});
 })();
 

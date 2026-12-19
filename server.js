@@ -860,7 +860,12 @@ function envBeta() {
 }
 
 app.get('/api/config', (req, res) => {
-  res.json({ beta: envBeta() || fs.existsSync(path.join(APP_DIR, '.beta')) });
+  let version = 'unknown';
+  try { // app version as the settings header subtitle (package.json is the source of truth)
+    const pkg = JSON.parse(fs.readFileSync(path.join(APP_DIR, 'package.json'), 'utf8'));
+    if (pkg && pkg.version) version = pkg.version;
+  } catch (e) {}
+  res.json({ beta: envBeta() || fs.existsSync(path.join(APP_DIR, '.beta')), hostname: os.hostname(), version });
 });
 
 // ---- frame options: beta enrollment + built-in input lock -------------------
