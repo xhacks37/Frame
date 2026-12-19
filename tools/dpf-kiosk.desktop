@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=DPF Photo Frame Display
-Comment=Opens the slideshow display in kiosk mode
-Exec=/usr/local/bin/dpf-kiosk-start.sh
-NoDisplay=true
-X-GNOME-Autostart-enabled=true
