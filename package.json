@@ -1,15 +1,33 @@
 {
   "name": "photo-frame",
   "version": "1.2_beta",
-  "description": "Digital photo frame: config web UI + browser (Firefox) kiosk display on Ubuntu 26.04",
+  "description": "Digital photo frame: server-only API + config web page for Windows 11, macOS and Linux (no kiosk/display)",
   "main": "server.js",
   "private": true,
+  "bin": {
+    "photo-frame": "server.js"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build": "pkg . --no-bytecode --public-packages \"*\" --public"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "qrcode": "^1.5.4",
-    "socket.io": "^4.8.4"
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.21.0"
+  },
+  "pkg": {
+    "assets": [
+      "public/**/*",
+      "package.json"
+    ],
+    "targets": [
+      "node24-win-x64",
+      "node24-linux-x64",
+      "node24-macos-x64",
+      "node24-macos-arm64"
+    ],
+    "outputPath": "dist"
   }
 }
