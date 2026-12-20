@@ -11,7 +11,8 @@ hotspot and Tailscale login QR are removed entirely.
 | Settings web UI, photo library + folder filters, current-photo control, playback settings | Tailscale login QR — entire feature (binary discovery, login routes) |
 | USB auto-import, tag-drop hard links, SMB/account password change, designer status marks, power buttons, beta enrollment | Built-in input lock (`/api/system/inputs*`) and TLS (`tls.js`, HTTPS listener) |
 
-Plain HTTP server on port 3737 (`$PORT` overrides). A generic QR endpoint
+Plain HTTP server on port 80 (`$PORT` overrides; binding :80 needs admin/root — the
+frame's systemd service runs elevated). A generic QR endpoint
 (`/api/qr?text=...`) stays — beta's WiFi/Tailscale pages were its only
 consumers, but `/display`'s empty-library import-guide overlay still uses it.
 
@@ -19,7 +20,7 @@ consumers, but `/display`'s empty-library import-guide overlay still uses it.
 
 ```bash
 npm install
-node server.js          # http://localhost:3737/   (set PORT=... to override)
+node server.js          # http://localhost:80/     (set PORT=... for dev; binding :80 needs admin)
 ```
 
 Photos are placed in `photos/` by file copy / network share — there is no web

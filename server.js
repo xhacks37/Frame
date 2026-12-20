@@ -2,7 +2,7 @@
 /*
  * Digital Photo Frame — config server + browser display (kiosk)
  *
- * - Serves a config web UI (this file) over plain HTTP on port 3737 ($PORT
+ * - Serves a config web UI (this file) over plain HTTP on port 80 ($PORT
  *   overrides). No TLS in this build: desktop/server-only, no certs needed.
  * - There is no web upload: photos arrive on the machine through the Samba share
  *   that install-photo-frame.sh exposes at photos/ (see README).
@@ -42,7 +42,7 @@ const PUBLIC_DIR = __dirname;
 const PHOTOS_DIR = path.join(APP_DIR, 'photos');
 const CURRENT_FILE = path.join(APP_DIR, 'current.json');
 const SETTINGS_FILE = path.join(APP_DIR, 'settings.json');
-const PORT = Number(process.env.PORT || 443); // HTTPS by default; $PORT overrides
+const PORT = Number(process.env.PORT || 80); // plain HTTP on :80 (privileged port — frame services run elevated; $PORT overrides for dev)
 const ALLOWED_EXT = tagLinker.ALLOWED_EXTS;   // single source of truth (taglinker.js)
 const DEFAULT_SETTINGS = { interval: 10, rotation: 0, folderFilter: '' };
 const ALLOWED_ROTATIONS = new Set([0, 90, 180, 270]);
