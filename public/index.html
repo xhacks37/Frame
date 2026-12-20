@@ -31,7 +31,7 @@
           <label>Folder filter</label>
           <div class="chk-tools"><button type="button" id="chkAllBtn" class="mini-btn">Select all</button><button type="button" id="chkNoneBtn" class="mini-btn">Clear</button></div>
           <div id="folderChecks" class="folder-checks"></div>
-          <small>Check one or more folders — their subfolders play too. Check nothing to show everything. Displays that have no folder filter of their own follow this selection.</small>
+          <small>Check one or more folders — their subfolders play too. Check nothing to show everything.</small>
         </div>
         <div class="field">
           <label for="rotationSelect"></div>
@@ -111,35 +111,17 @@
     </section>
 
     <section class="settings-card">
-      <div class="settings-head" data-section="frame-options"><h2>Frame options</h2><span class="hint">beta enrollment &amp; built-in input lock</span></div>
+      <div class="settings-head" data-section="frame-options"><h2>Frame options</h2><span class="hint">beta enrollment</span></div>
       <div class="settings-row">
         <div class="field field-inline">
           <label for="betaEnroll"><input type="checkbox" id="betaEnroll" /> Enrolled in the beta channel</label>
           <small>Beta frames show colored section marks, pull design notes from GitHub and follow the beta update channel. Toggling this flips the frame's beta flag — colors update immediately.</small>
         </div>
-        <div class="field field-inline">
-          <label for="inputLockToggle"><input type="checkbox" id="inputLockToggle" /> Disable built-in inputs</label>
-          <small>Blocks the built-in touchscreen, trackpad and keyboard so nothing can interrupt the slideshow — external USB devices keep working either way.</small>
-        </div>
       </div>
       <div class="settings-status" id="frameOptionsStatus"></div>
     </section>
-
-    <section class="settings-card">
-      <div class="settings-head" data-section="displays"><h2>Displays</h2><span class="hint">independent screens with their own settings &amp; rotation — or duplicates</span></div>
-      <p class="fineprint">Each screen is opened in any browser window at <code>/display?d=N</code>. The master display (<code>d=1</code>, locked) is kept in the app; other displays either open it (free / independent) or mirror it and show the same show.</p>
-      <div id="displaysList" class="displays-list"></div>
-      <div class="settings-row">
-        <div class="field">
-          <label for="dupSelect">New display — duplicate of</label>
-          <select id="dupSelect"><option value="">Free display (default settings)</option><option value="1">Master (display 1) — mirror</option></select>
-        </div>
-        <button type="button" class="upload-btn" id="addDisplayBtn">Add display</button>
-      </div>
-      <div class="settings-status" id="displaysStatus"></div>
-    </section>
   </main>
-  <footer class="foot"><span>Node · Express · browser kiosk display</span></footer>
+  <footer class="foot"><span>Node · Express · config server</span></footer>
   <!-- USB import event modal -->
   <div id="usbModalOverlay" class="usb-overlay hidden">
     <div class="usb-modal" role="dialog" aria-modal="true" aria-labelledby="usbModalTitle">

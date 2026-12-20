@@ -209,198 +209,6 @@ setInterval(refresh, 5000);
 refresh();
 loadFolders();
 
-// ---- displays (independent screens) ----
-state.displays = [];
-
-function dapi(path, method, body) {
-  const opts = { method: method, headers: { 'Content-Type': 'application/json' } };
-  if (method !== 'GET' && method !== 'HEAD') opts.body = JSON.stringify(body || {});
-  return fetch(path, opts).then((res) =>
-    res.json().catch(() => ({ })).then((data) => {
-      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-      return data;
-    })
-  );
-}
-
-function displayStatus(msg, isErr) {
-  const el = $('displaysStatus');
-  if (!el) return;
-  el.textContent = msg || '';
-  el.className = 'settings-status' + (isErr ? ' error' : '');
-}
-
-async function refreshDisplays() {
-  try {
-    const data = await dapi('/api/displays', 'GET');
-    state.displays = data.displays || [];
-    renderDisplays();
-  } catch (e) {
-    displayStatus('Could not load displays: ' + e.message, true);
-  }
-}
-
-function rotationOptions(selValue) {
-  // null/undefined = follow the global Playback rotation ("Auto")
-  const autoSel = (selValue === null || selValue === undefined) ? ' selected' : '';
-  return '<option value=""' + autoSel + '>Auto \u2014 follow global</option>' + ['0', '90', '180', '270']
-    .map((v) => '<option value="' + v + '"' + (Number(v) === Number(selValue) ? ' selected' : '') + '>' + v + '\u00b0</option>')
-    .join('');
-}
-
-function renderDisplays() {
-  const list = $('displaysList');
-  if (!list) return;
-  list.innerHTML = '';
-
-  const dup = $('dupSelect');
-  if (dup && document.activeElement !== dup) {
-    const prev = dup.value;
-    const key = state.displays.map((d) => d.id).join('|');
-    let html = '<option value="">Free display (default settings)</option>';
-    for (const d of state.displays) {
-      html += '<option value="' + d.id + '">' + (d.isMaster ? 'Master — ' : '') + d.name + '</option>';
-    }
-    if (dup.dataset.key !== key) {
-      dup.dataset.key = key;
-      dup.innerHTML = html;
-    }
-    if ([...dup.options].some((o) => o.value === prev)) dup.value = prev;
-  }
-
-  if (!state.displays.length) {
-    const p = document.createElement('p');
-    p.className = 'tag-empty';
-    p.textContent = 'No displays yet \u2014 add one below, then open it in a new browser window.';
-    list.appendChild(p);
-    return;
-  }
-
-  for (const d of state.displays) {
-    const row = document.createElement('div');
-    const isMirror = !!d.isMirror;
-    row.className = 'display-row' + (isMirror ? ' display-row-mirror' : '');
-
-    const f1 = document.createElement('div');
-    f1.className = 'field';
-    f1.innerHTML = '<label>Display ' + d.id + ' name</label>';
-    const labelSuffix = d.isMaster ? ' (Master — locked)' : (isMirror ? ' (Mirror)' : '');
-    const nameIn = document.createElement('input');
-    nameIn.type = 'text';
-    nameIn.value = d.name;
-    nameIn.title = d.isMaster ? 'Master display — locked: it can\u2019t be closed or deleted' : (isMirror ? 'Mirror of ' + (d.masterName || 'master') : '');
-    nameIn.addEventListener('change', () => saveDisplay(d.id, { name: nameIn.value }));
-    f1.appendChild(nameIn);
-    if (d.isMaster) {
-      const badge = document.createElement('div');
-      badge.className = 'display-link-note master-note';
-      badge.textContent = 'Master display — locked. It cannot be closed or deleted. Other displays mirror it.';
-      f1.appendChild(badge);
-    } else if (isMirror) {
-      const link = document.createElement('div');
-      link.className = 'display-link-note';
-      link.textContent = 'Linked to ' + (d.masterName || 'master') + ' \u2014 same photo, same time. Editing its timing would break the link.';
-      f1.appendChild(link);
-    }
-
-    const f2 = document.createElement('div');
-    f2.className = 'field';
-    f2.innerHTML = '<label>Seconds between photos</label>';
-    const intIn = document.createElement('input');
-    intIn.type = 'number'; intIn.min = '0'; intIn.max = '3600'; intIn.step = '1';
-    intIn.value = d.interval;
-    if (isMirror) { intIn.disabled = true; intIn.title = 'Shared with ' + (d.masterName || 'master'); }
-    intIn.addEventListener('change', () => saveDisplay(d.id, { interval: Number(intIn.value) }));
-    f2.appendChild(intIn);
-
-    const f3 = document.createElement('div');
-    f3.className = 'field';
-    f3.innerHTML = '<label>Rotation</label>';
-    const rotSel = document.createElement('select');
-    rotSel.innerHTML = rotationOptions(d.rotation);
-    rotSel.addEventListener('change', () => saveDisplay(d.id, { rotation: rotSel.value === '' ? null : Number(rotSel.value) }));
-    f3.appendChild(rotSel);
-
-    const f4 = document.createElement('div');
-    f4.className = 'field';
-    f4.innerHTML = '<label title="When left empty, this display follows the global Folder filter in Playback settings">Folder filter</label>';
-    const folderIn = document.createElement('input');
-    folderIn.type = 'text';
-    folderIn.value = d.folderFilter || '';
-    if (isMirror) { folderIn.disabled = true; folderIn.title = 'Shared with ' + (d.masterName || 'master'); }
-    folderIn.addEventListener('change', () => saveDisplay(d.id, { folderFilter: folderIn.value }));
-    f4.appendChild(folderIn);
-
-
-    const btns = document.createElement('div');
-    btns.className = 'field display-btns';
-    const openBtn = document.createElement('button');
-    openBtn.type = 'button'; openBtn.className = 'upload-btn';
-    openBtn.textContent = 'Open';
-    openBtn.addEventListener('click', () => window.open('/display?d=' + d.id, '_blank'));
-    btns.appendChild(openBtn);
-    const dupBtn = document.createElement('button');
-    dupBtn.type = 'button'; dupBtn.className = 'btn';
-    if (d.isMaster) {
-      dupBtn.textContent = 'Mirror';
-      dupBtn.title = 'Add an external screen that shows the same show as the master';
-    } else {
-      dupBtn.textContent = isMirror ? 'Duplicate group' : 'Duplicate';
-    }
-    dupBtn.addEventListener('click', () => createDisplay(d.id));
-    btns.appendChild(dupBtn);
-    if (isMirror) {
-      const unlinkBtn = document.createElement('button');
-      unlinkBtn.type = 'button'; unlinkBtn.className = 'btn';
-      unlinkBtn.textContent = 'Unlink';
-      unlinkBtn.title = 'Keep this display on its own \u2014 it will keep showing what it was just until you edit it';
-      unlinkBtn.addEventListener('click', async () => {
-        try {
-          await dapi('/api/displays/' + d.id + '/unlink', 'POST');
-          displayStatus('Display ' + d.id + ' unlinked');
-        } catch (e) { displayStatus('Unlink failed: ' + e.message, true); }
-        refreshDisplays();
-      });
-      btns.appendChild(unlinkBtn);
-    }
-    if (!d.isMaster) {
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button'; delBtn.className = 'btn';
-      delBtn.textContent = 'Delete';
-      delBtn.addEventListener('click', async () => {
-        if (!confirm('Delete display ' + d.id + '?')) return;
-        try { await dapi('/api/displays/' + d.id, 'DELETE'); displayStatus('Display ' + d.id + ' deleted'); }
-        catch (e) { displayStatus('Delete failed: ' + e.message, true); }
-        refreshDisplays();
-      });
-      btns.appendChild(delBtn);
-    }
-
-    row.append(f1, f2, f3, f4, btns);
-    list.appendChild(row);
-  }
-}
-
-async function saveDisplay(id, patch) {
-  try {
-    await dapi('/api/displays/' + id, 'PUT', patch);
-    displayStatus('Display ' + id + ' saved');
-  } catch (e) {
-    displayStatus('Save failed: ' + e.message, true);
-  }
-  refreshDisplays();
-}
-
-async function createDisplay(duplicateOf) {
-  try {
-    await dapi('/api/displays', 'POST', { duplicateOf: duplicateOf });
-    displayStatus('Display created');
-  } catch (e) {
-    displayStatus('Create failed: ' + e.message, true);
-  }
-  refreshDisplays();
-}
-
 // ------------------------------------------------------------------ WiFi panel
 let lastWifiKey = '';
 
@@ -683,11 +491,6 @@ document.getElementById('usbOkBtn').addEventListener('click', usbAckShown);
 setInterval(checkUsbEvents, 4000);
 checkUsbEvents();
 
-$('addDisplayBtn').addEventListener('click', () => createDisplay($('dupSelect').value));
-
-refreshDisplays();
-setInterval(refreshDisplays, 5000);
-
 // ---- frame power buttons (settings header, top right) ----------
 function powerAction(btn, action, workingLabel) {
   // No confirm dialog — one tap acts immediately. The server validates the
@@ -695,12 +498,12 @@ function powerAction(btn, action, workingLabel) {
   // of silently doing nothing.
   btn.disabled = true;
   btn.textContent = workingLabel;
-  dapi('/api/system', 'POST', { action: action })
-    .then(() => displayStatus(workingLabel))
+  api('/api/system', 'POST', { action: action })
+    .then(() => toast(workingLabel))
     .catch((e) => {
       btn.disabled = false;
       btn.textContent = action === 'reboot' ? '\u21bb Restart' : '\u23fb Shutdown';
-      displayStatus('Power command failed: ' + e.message, true);
+      toast('Power command failed: ' + e.message, true);
     });
 }
 (function wirePowerButtons() {
@@ -842,15 +645,13 @@ function applyDesignMarks(marks) {
     }).catch(() => {});
 })();
 
-// ---- frame options: beta enrollment + built-in input lock --------------------
+// ---- frame options: beta enrollment ----------------------------------------
 // Beta toggle flips BETA_MODE in the server's .env (+ legacy .beta marker, kept
 // in sync server-side) and repaints section colors with a fresh marks fetch.
-// The input-lock card shows live node-permission status and can apply the same
-// chmod 600 lock the installer's boot service uses, mid-session. Both mutators
-// are admin-only server-side (POST ?admin=true), matching the designer gate;
+// Admin-only server-side (POST ?admin=true), matching the designer gate;
 // non-admin visitors see status only.
 (function initFrameOptions() {
-  const betaEl = $('betaEnroll'), lockToggleEl = $('inputLockToggle'), statusEl = $('frameOptionsStatus');
+  const betaEl = $('betaEnroll'), statusEl = $('frameOptionsStatus');
   if (!betaEl) return;
 
   function repaintBeta() {
@@ -864,18 +665,6 @@ function applyDesignMarks(marks) {
       .catch(() => {});
   }
 
-  function refreshInputLock() {
-    api('/api/system/inputs').then((s) => {
-      if (!s) return;
-      lockToggleEl.checked = !!s.locked;
-      const bootNote = (s.boot && s.boot.enabled) ? ' \u2014 reboot-proof via boot service' : '';
-      const next = s.locked
-        ? '\uD83D\uDD12 Built-in inputs locked' + bootNote
-        : (s.count ? 'Built-in inputs open \u2014 ' + s.count + ' device(s) active' : 'No built-in input devices found');
-      if (statusEl.textContent !== next) statusEl.textContent = next; // strip updates, no flicker
-    }).catch(() => {});
-  }
-
   // Mirror the server flags on load.
   api('/api/config').then((c) => { if (c) betaEl.checked = !!c.beta; }).catch(() => {});
 
@@ -885,31 +674,16 @@ function applyDesignMarks(marks) {
     api('/api/config/beta?admin=true', { method: 'POST', body: JSON.stringify({ enabled: on }) })
       .then((r) => {
         statusEl.textContent = on ? 'This frame is now enrolled in the beta channel.' : 'Beta enrollment switched off \u2014 normal colors.';
-        if (r && r.rebootScheduled) statusEl.textContent += ' The frame will reboot now.';
+        if (r && r.rebootScheduled) statusEl.textContent += ' The machine will reboot now.';
         repaintBeta(); // colors/section locks follow immediately
       })
       .catch((e) => { betaEl.checked = !on; toast('Could not change beta enrollment: ' + e.message, true); })
       .finally(() => { if (ADMIN_MODE) betaEl.disabled = false; });
   });
 
-  if (lockToggleEl) lockToggleEl.addEventListener('change', () => {
-    const on = lockToggleEl.checked;
-    lockToggleEl.disabled = true;
-    api('/api/system/inputs/toggle?admin=true', { method: 'POST', body: JSON.stringify({ enabled: on }) })
-      .then((r) => {
-        refreshInputLock(); // status strip shows the new state
-        if (r && r.rebootScheduled) toast('Built-in input lock changed \u2014 the frame will reboot now.', false);
-      })
-      .catch((e) => { lockToggleEl.checked = !on; toast('Could not change the built-in input lock: ' + e.message, true); })
-      .finally(() => { if (ADMIN_MODE) lockToggleEl.disabled = false; });
-  });
-
   if (!ADMIN_MODE) {
-    // Status is visible to everyone; the controls are admin-only (the server
-    // enforces that too), so hide them instead of showing dead toggles.
+    // The control is admin-only (the server enforces that too), so hide it
+    // instead of showing a dead toggle.
     betaEl.disabled = true;
-    if (lockToggleEl) lockToggleEl.style.display = 'none';
   }
-  refreshInputLock();
-  setInterval(refreshInputLock, 10000);
 })();

@@ -12,7 +12,8 @@
     "build": "pkg . --no-bytecode --public-packages \"*\" --public"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@yao-pkg/pkg": "^6.21.0"
