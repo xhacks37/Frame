@@ -35,3 +35,5 @@ iso/build/
 
 # User photos — never commit (the frame's Samba share lives here)
 /photos/
+
+dist/
