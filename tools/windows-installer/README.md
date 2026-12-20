@@ -18,7 +18,7 @@ makensis photoframe.nsi
 
 :: self-test build - compiles and installs to a scratch dir without admin;
 :: the service step will warn (expected in this mode)
-makensis -DTESMODE=1 photoframe.nsi
+makensis -DTESTMODE=1 photoframe.nsi
 ```
 
 `..\dist\photo-frame-win-x64.exe` must exist first (build it with `node-standalone-binaries`/pkg). Output: `photo-frame-setup.exe`.

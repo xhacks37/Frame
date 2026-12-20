@@ -26,7 +26,6 @@ Function PFPhotosDirCreate
   GetFunctionAddress $0 PFPhotosDirChanged
   nsDialogs::OnChange $PhotosEdit $0
   SendMessage $HWNDPARENT ${WM_NEXTDLGCTL} $PhotosEdit 1
-  Call PFPhotosDirChanged
 
   nsDialogs::Show
 FunctionEnd
@@ -36,6 +35,9 @@ FunctionEnd
 ; as the photos folder and Next is re-enabled. Validity of the path itself is
 ; enforced by the pf-mkdir batch at install time, so nothing to check here.
 Function PFPhotosDirChanged
+  ; nsDialogs pushes the control's HWND onto the stack when it calls us;
+  ; leaving it there corrupts the stack on every event - must be popped.
+  Pop $0
   ; Length of what is currently in the box
   System::Call "user32::GetWindowTextLengthW(p$PhotosEdit).r0"   ; $0 = length
 

@@ -2,7 +2,7 @@
 ; install-section.nsh and uninstall-section.nsh.
 ;
 ; Compile normally (elevated, registers the service):  makensis.exe photoframe.nsi
-; Compile self-test mode (no admin needed, no service): makensis.exe -DTESMODE=1 photoframe.nsi
+; Compile self-test mode (no admin needed, no service): makensis.exe -DTESTMODE=1 photoframe.nsi
 
 !include "MUI2.nsh"
 !include "nsDialogs.nsh"

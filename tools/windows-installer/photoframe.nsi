@@ -1,7 +1,7 @@
 ; Photo Frame Windows installer - main script.
 ;
 ; Build (elevated, registers the service):  makensis.exe photoframe.nsi
-; Self-test build (no admin needed):        makensis.exe -DTESMODE=1 photoframe.nsi
+; Self-test build (no admin needed):        makensis.exe -DTESTMODE=1 photoframe.nsi
 
 !define APPNAME "Photo Frame"
 !define OUTFILE "photo-frame-setup.exe"
