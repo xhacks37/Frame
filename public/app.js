@@ -138,8 +138,6 @@ function populateFolderSelect() {
   if (!box.children.length) box.innerHTML = '<span style="color:var(--muted);font-size:13px">No folders found yet.</span>';
 }
 
-
-
 // Smooth auto-save: reads the current fields, validates, and pushes to the server.
 const autoSaveState = $('autoSaveState');
 let autoSaveTimer = null;
@@ -209,145 +207,196 @@ setInterval(refresh, 5000);
 refresh();
 loadFolders();
 
-// ------------------------------------------------------------------ WiFi panel
-let lastWifiKey = '';
+// ---- displays (independent screens) ----
+state.displays = [];
 
-function setWifiStatus(msg, isError) {
-  const s = $('wifiStatus');
-  if (!s) return;
-  s.textContent = msg || '';
-  s.style.color = isError ? 'var(--danger)' : '';
+function dapi(path, method, body) {
+  const opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+  if (method !== 'GET' && method !== 'HEAD') opts.body = JSON.stringify(body || {});
+  return fetch(path, opts).then((res) =>
+    res.json().catch(() => ({ })).then((data) => {
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    })
+  );
 }
 
-function renderWifi(st) {
-  const line = $('wifiLine'), box = $('apBox'), hint = $('wifiHint');
-  if (!line || !st) return;
-  const key = JSON.stringify(st);
-  if (key === lastWifiKey) return; // avoid rebuilding while unchanged
-  lastWifiKey = key;
-
-  line.className = 'wifi-line';
-  line.textContent = '';
-  box.hidden = true;
-  if (hint) hint.textContent = 'change this machine\u2019s network, or keep a rescue hotspot ready';
-
-  if (!st.available) {
-    line.classList.add('offline');
-    line.textContent = st.error || 'WiFi is not available on this machine.';
-    return;
-  }
-  if (st.privileged === false) {
-    hint.textContent += ' \u2014 passwordless sudo for nmcli is missing; run install-photo-frame.sh or see WIFI.md';
-  }
-
-  if (st.mode === 'infrastructure') {
-    line.classList.add('ok');
-    line.innerHTML = '\u2705 Connected to <strong>' + esc(st.infraSsid) + '</strong> on ' + esc(st.iface);
-    return;
-  }
-
-  if (st.mode === 'ap') {
-    // The machine lost its Wi-Fi connection and is broadcasting the rescue hotspot.
-    line.classList.add('ap');
-    line.textContent = '\uD83E\uDE84 Broadcasting rescue hotspot \u2014 use it to get back in.';
-    box.hidden = false;
-    $('apSsidText').textContent = st.apSsid;
-    $('apPassText').textContent = st.apPassword;
-    const link = $('apUrlLink');
-    link.href = st.apUrl;
-    link.textContent = st.apUrl;
-    return;
-  }
-
-  line.classList.add('offline');
-  line.textContent = st.hotspotEnabled
-    ? '\u26a0\ufe0f No Wi-Fi connection \u2014 the fallback hotspot will start automatically within a few seconds.' + (st.watchdogError ? ' Last error: ' + st.watchdogError : '')
-    : '\u26a0\ufe0f No Wi-Fi connection. The fallback hotspot is disabled, so this machine can only be reached over its wired network or by plugging in a keyboard and typing the new SSID with nmcli.';
+function displayStatus(msg, isErr) {
+  const el = $('displaysStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'settings-status' + (isErr ? ' error' : '');
 }
 
-function esc(s) {
-  const d = document.createElement('div');
-  d.textContent = s == null ? '' : String(s);
-  return d.innerHTML.replace(/\u00a0/g, ' ').replace(/[<>]/g, '');
-}
-
-let lastWifiStatus = null;
-
-async function refreshWifi() {
+async function refreshDisplays() {
   try {
-    const st = await api('/api/wifi/status');
-    lastWifiStatus = st;
-    renderWifi(st);
-  } catch (e) { /* offline: keep last render */ }
+    const data = await dapi('/api/displays', 'GET');
+    state.displays = data.displays || [];
+    renderDisplays();
+  } catch (e) {
+    displayStatus('Could not load displays: ' + e.message, true);
+  }
 }
 
-// Fill the AP form with saved hotspot settings (once, only when untouched).
-function initApForm(st) {
-  const cb = $('apEnabled');
-  if (cb && document.activeElement !== cb) cb.checked = !!st.hotspotEnabled;
-  const ssidInput = $('apSsidInput');
-  if (ssidInput && !ssidInput.value) ssidInput.value = st.apSsid || '';
+function rotationOptions(selValue) {
+  // null/undefined = follow the global Playback rotation ("Auto")
+  const autoSel = (selValue === null || selValue === undefined) ? ' selected' : '';
+  return '<option value=""' + autoSel + '>Auto \u2014 follow global</option>' + ['0', '90', '180', '270']
+    .map((v) => '<option value="' + v + '"' + (Number(v) === Number(selValue) ? ' selected' : '') + '>' + v + '\u00b0</option>')
+    .join('');
 }
 
-async function wifiScan() {
-  setWifiStatus('Scanning for networks\u2026');
-  try {
-    const r = await api('/api/wifi/scan', { method: 'POST' });
-    const sel = $('wifiNetList');
-    sel.innerHTML = '<option value="">all found</option>';
-    for (const n of r.networks) {
-      const o = document.createElement('option');
-      o.value = n.ssid;
-      o.textContent = n.ssid + '  (' + n.security + ', ' + n.signal + '%)';
-      sel.appendChild(o);
+function renderDisplays() {
+  const list = $('displaysList');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const dup = $('dupSelect');
+  if (dup && document.activeElement !== dup) {
+    const prev = dup.value;
+    const key = state.displays.map((d) => d.id).join('|');
+    let html = '<option value="">Free display (default settings)</option>';
+    for (const d of state.displays) {
+      html += '<option value="' + d.id + '">' + (d.isMaster ? 'Master — ' : '') + d.name + '</option>';
     }
-    setWifiStatus(r.networks.length ? r.networks.length + ' networks found' : (r.warning || 'no networks found'));
-  } catch (e) {
-    setWifiStatus('Scan failed: ' + e.message, true);
+    if (dup.dataset.key !== key) {
+      dup.dataset.key = key;
+      dup.innerHTML = html;
+    }
+    if ([...dup.options].some((o) => o.value === prev)) dup.value = prev;
+  }
+
+  if (!state.displays.length) {
+    const p = document.createElement('p');
+    p.className = 'tag-empty';
+    p.textContent = 'No displays yet \u2014 add one below, then open it in a new browser window.';
+    list.appendChild(p);
+    return;
+  }
+
+  for (const d of state.displays) {
+    const row = document.createElement('div');
+    const isMirror = !!d.isMirror;
+    row.className = 'display-row' + (isMirror ? ' display-row-mirror' : '');
+
+    const f1 = document.createElement('div');
+    f1.className = 'field';
+    f1.innerHTML = '<label>Display ' + d.id + ' name</label>';
+    const labelSuffix = d.isMaster ? ' (Master — locked)' : (isMirror ? ' (Mirror)' : '');
+    const nameIn = document.createElement('input');
+    nameIn.type = 'text';
+    nameIn.value = d.name;
+    nameIn.title = d.isMaster ? 'Master display — locked: it can\u2019t be closed or deleted' : (isMirror ? 'Mirror of ' + (d.masterName || 'master') : '');
+    nameIn.addEventListener('change', () => saveDisplay(d.id, { name: nameIn.value }));
+    f1.appendChild(nameIn);
+    if (d.isMaster) {
+      const badge = document.createElement('div');
+      badge.className = 'display-link-note master-note';
+      badge.textContent = 'Master display — locked. It cannot be closed or deleted. Other displays mirror it.';
+      f1.appendChild(badge);
+    } else if (isMirror) {
+      const link = document.createElement('div');
+      link.className = 'display-link-note';
+      link.textContent = 'Linked to ' + (d.masterName || 'master') + ' \u2014 same photo, same time. Editing its timing would break the link.';
+      f1.appendChild(link);
+    }
+
+    const f2 = document.createElement('div');
+    f2.className = 'field';
+    f2.innerHTML = '<label>Seconds between photos</label>';
+    const intIn = document.createElement('input');
+    intIn.type = 'number'; intIn.min = '0'; intIn.max = '3600'; intIn.step = '1';
+    intIn.value = d.interval;
+    if (isMirror) { intIn.disabled = true; intIn.title = 'Shared with ' + (d.masterName || 'master'); }
+    intIn.addEventListener('change', () => saveDisplay(d.id, { interval: Number(intIn.value) }));
+    f2.appendChild(intIn);
+
+    const f3 = document.createElement('div');
+    f3.className = 'field';
+    f3.innerHTML = '<label>Rotation</label>';
+    const rotSel = document.createElement('select');
+    rotSel.innerHTML = rotationOptions(d.rotation);
+    rotSel.addEventListener('change', () => saveDisplay(d.id, { rotation: rotSel.value === '' ? null : Number(rotSel.value) }));
+    f3.appendChild(rotSel);
+
+    const f4 = document.createElement('div');
+    f4.className = 'field';
+    f4.innerHTML = '<label title="When left empty, this display follows the global Folder filter in Playback settings">Folder filter</label>';
+    const folderIn = document.createElement('input');
+    folderIn.type = 'text';
+    folderIn.value = d.folderFilter || '';
+    if (isMirror) { folderIn.disabled = true; folderIn.title = 'Shared with ' + (d.masterName || 'master'); }
+    folderIn.addEventListener('change', () => saveDisplay(d.id, { folderFilter: folderIn.value }));
+    f4.appendChild(folderIn);
+
+    const btns = document.createElement('div');
+    btns.className = 'field display-btns';
+    const openBtn = document.createElement('button');
+    openBtn.type = 'button'; openBtn.className = 'upload-btn';
+    openBtn.textContent = 'Open';
+    openBtn.addEventListener('click', () => window.open('/display?d=' + d.id, '_blank'));
+    btns.appendChild(openBtn);
+    const dupBtn = document.createElement('button');
+    dupBtn.type = 'button'; dupBtn.className = 'btn';
+    if (d.isMaster) {
+      dupBtn.textContent = 'Mirror';
+      dupBtn.title = 'Add an external screen that shows the same show as the master';
+    } else {
+      dupBtn.textContent = isMirror ? 'Duplicate group' : 'Duplicate';
+    }
+    dupBtn.addEventListener('click', () => createDisplay(d.id));
+    btns.appendChild(dupBtn);
+    if (isMirror) {
+      const unlinkBtn = document.createElement('button');
+      unlinkBtn.type = 'button'; unlinkBtn.className = 'btn';
+      unlinkBtn.textContent = 'Unlink';
+      unlinkBtn.title = 'Keep this display on its own \u2014 it will keep showing what it was just until you edit it';
+      unlinkBtn.addEventListener('click', async () => {
+        try {
+          await dapi('/api/displays/' + d.id + '/unlink', 'POST');
+          displayStatus('Display ' + d.id + ' unlinked');
+        } catch (e) { displayStatus('Unlink failed: ' + e.message, true); }
+        refreshDisplays();
+      });
+      btns.appendChild(unlinkBtn);
+    }
+    if (!d.isMaster) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'btn';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('Delete display ' + d.id + '?')) return;
+        try { await dapi('/api/displays/' + d.id, 'DELETE'); displayStatus('Display ' + d.id + ' deleted'); }
+        catch (e) { displayStatus('Delete failed: ' + e.message, true); }
+        refreshDisplays();
+      });
+      btns.appendChild(delBtn);
+    }
+
+    row.append(f1, f2, f3, f4, btns);
+    list.appendChild(row);
   }
 }
 
-async function wifiConnect() {
-  const ssid = $('wifiSsid').value.trim();
-  if (!ssid) { setWifiStatus('Enter an SSID first', true); return; }
-  const btn = $('wifiConnectBtn');
-  btn.disabled = true;
-  btn.textContent = 'Connecting\u2026';
-  setWifiStatus('Connecting to "' + ssid + '\u2026" this can take a few seconds');
+async function saveDisplay(id, patch) {
   try {
-    const r = await api('/api/wifi/connect', { method: 'POST', body: JSON.stringify({ ssid, password: $('wifiPass').value }) });
-    setWifiStatus('');
-    toast('\u2705 Connected to ' + r.ssid);
+    await dapi('/api/displays/' + id, 'PUT', patch);
+    displayStatus('Display ' + id + ' saved');
   } catch (e) {
-    setWifiStatus(e.message + ' \u2014 if this machine is now offline, its rescue hotspot comes back in seconds.', true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Connect & save WiFi';
+    displayStatus('Save failed: ' + e.message, true);
   }
+  refreshDisplays();
 }
 
-async function apSave() {
-  const body = {
-    enabled: $('apEnabled').checked,
-    ssid: $('apSsidInput').value.trim(),
-  };
+async function createDisplay(duplicateOf) {
   try {
-    await api('/api/wifi/hotspot', { method: 'PUT', body: JSON.stringify(body) });
-    setWifiStatus('\uD83D\uDCBE Fallback hotspot settings saved' + (body.enabled ? '' : '(fallback disabled)'));
-    toast('Hotspot settings saved');
+    await dapi('/api/displays', 'POST', { duplicateOf: duplicateOf });
+    displayStatus('Display created');
   } catch (e) {
-    setWifiStatus(e.message, true);
+    displayStatus('Create failed: ' + e.message, true);
   }
+  refreshDisplays();
 }
-
-$('wifiScanBtn') && $('wifiScanBtn').addEventListener('click', wifiScan);
-$('wifiNetList').addEventListener('change', () => { if ($('wifiNetList').value) $('wifiSsid').value = $('wifiNetList').value; });
-$('wifiConnectBtn').addEventListener('click', wifiConnect);
-$('apSaveBtn').addEventListener('click', apSave);
-
-// First successful status fetch pre-fills the hotspot form with saved values.
-refreshWifi().then(() => { if (lastWifiStatus) initApForm(lastWifiStatus); });
-setInterval(refreshWifi, 3000);
 
 // --- Forced password updates -------------------------------------------------
 // The dpf account login and the Samba share password both start on the
@@ -373,7 +422,6 @@ async function updateSecurityModal() {
   ov.classList.remove('hidden');
 }
 
-
 async function secSmbSet() {
   const pw = ($('secSmbPass').value || '').trim();
   const msg = $('secSmbMsg'), btn = $('secSmbSetBtn');
@@ -393,7 +441,6 @@ async function secSmbSet() {
   }
 }
 
-const $secWifiSetBtn = $('secWifiSetBtn');
 const $secSmbSetBtn = $('secSmbSetBtn');
 const $secAccSetBtn = $('secAccSetBtn');
 async function secAccSet() {
@@ -425,10 +472,6 @@ function setSecSmbHint() {
   const el = $('secSmbCmd');
   if (el && secSmbUser) el.textContent = 'sudo smbpasswd -a ' + secSmbUser;
 }
-
-// Kick off the first check as soon as the page loads; every wifi status refresh
-// also re-checks (see refreshWifi below).
-updateSecurityModal();
 
 // --- USB import events: poll for completed "pics" drive imports and show a modal for each one
 let usbShownId = null;   // id of the event currently displayed in the modal
@@ -491,6 +534,11 @@ document.getElementById('usbOkBtn').addEventListener('click', usbAckShown);
 setInterval(checkUsbEvents, 4000);
 checkUsbEvents();
 
+$('addDisplayBtn').addEventListener('click', () => createDisplay($('dupSelect').value));
+
+refreshDisplays();
+setInterval(refreshDisplays, 5000);
+
 // ---- frame power buttons (settings header, top right) ----------
 function powerAction(btn, action, workingLabel) {
   // No confirm dialog — one tap acts immediately. The server validates the
@@ -498,12 +546,12 @@ function powerAction(btn, action, workingLabel) {
   // of silently doing nothing.
   btn.disabled = true;
   btn.textContent = workingLabel;
-  api('/api/system', 'POST', { action: action })
-    .then(() => toast(workingLabel))
+  dapi('/api/system', 'POST', { action: action })
+    .then(() => displayStatus(workingLabel))
     .catch((e) => {
       btn.disabled = false;
       btn.textContent = action === 'reboot' ? '\u21bb Restart' : '\u23fb Shutdown';
-      toast('Power command failed: ' + e.message, true);
+      displayStatus('Power command failed: ' + e.message, true);
     });
 }
 (function wirePowerButtons() {
@@ -511,65 +559,6 @@ function powerAction(btn, action, workingLabel) {
   if (offBtn) offBtn.addEventListener('click', () => powerAction(offBtn, 'poweroff', 'Frame is shutting down\u2026'));
   if (onBtn) onBtn.addEventListener('click', () => powerAction(onBtn, 'reboot', 'Frame is restarting\u2026'));
 })();
-
-// ---- tailscale login QR (settings UI) ------------------------------------
-let tsAuthUrl = '';
-
-function renderTailscale(s) {
-  const line = $('tsLine'), btn = $('tsLoginBtn'), box = $('tsQrBox'), img = $('tsQrImg'), wrap = $('tsAuthWrap');
-  if (!line || !btn || !box) return;
-  box.hidden = true;
-  wrap.innerHTML = '';
-  btn.disabled = false;
-  btn.textContent = 'Show login QR';
-
-  if (!s || !s.available) {
-    line.textContent = (s && s.error)
-      ? 'Tailscale check failed: ' + s.error
-      : 'Tailscale is not set up on this frame yet — click to install it and sign in.';
-    btn.disabled = false; // server installs Tailscale on demand now
-    tsAuthUrl = '';
-    return;
-  }
-
-  if (s.logged_in) {
-    // Signed in: the QR must disappear entirely, along with any stale link.
-    line.textContent = '✓ Tailscale is running — this frame is signed in to your tailnet.';
-    tsAuthUrl = '';
-    btn.disabled = true;
-    btn.textContent = 'Signed in';
-    return;
-  }
-
-  const needsLogin = s.state === 'NeedsLogin';
-  line.textContent = needsLogin
-    ? (tsAuthUrl ? 'Waiting for your phone to finish the login…' : 'This frame is not signed in to Tailscale yet.')
-    : ('Tailscale state: ' + (s.state || 'unknown') + ' — start the service, then try again.');
-
-  if (tsAuthUrl) {
-    box.hidden = false;
-    img.src = '/api/qr?text=' + encodeURIComponent(tsAuthUrl);
-    wrap.innerHTML = '<br /><a href="' + tsAuthUrl + '" target="_blank" rel="noopener">Open this login link on your phone instead</a>';
-  } else if (needsLogin) {
-    btn.textContent = 'Get login link';
-  }
-}
-
-function refreshTailscale() {
-  api('/api/tailscale/status')
-    .then((s) => renderTailscale(s))
-    .catch(() => { /* server busy or endpoint not yet there — next poll retries */ });
-}
-
-$('tsLoginBtn').addEventListener('click', () => {
-  if (tsAuthUrl) return; // a fresh link is already on screen
-  api('/api/tailscale/login', { method: 'POST' })
-    .then(() => refreshTailscale())
-    .catch((e) => toast('Could not start the Tailscale login: ' + e.message, true));
-});
-
-refreshTailscale();
-setInterval(refreshTailscale, 3000);
 
 // ---- designer status marks ---------------------------------------------------
 // ?admin=true adds a per-section dropdown (design annotations). Beta builds
@@ -645,10 +634,10 @@ function applyDesignMarks(marks) {
     }).catch(() => {});
 })();
 
-// ---- frame options: beta enrollment ----------------------------------------
+// ---- frame options: beta enrollment ------------------------------------------
 // Beta toggle flips BETA_MODE in the server's .env (+ legacy .beta marker, kept
 // in sync server-side) and repaints section colors with a fresh marks fetch.
-// Admin-only server-side (POST ?admin=true), matching the designer gate;
+// The mutator is admin-only server-side (POST ?admin=true), matching the designer gate.
 // non-admin visitors see status only.
 (function initFrameOptions() {
   const betaEl = $('betaEnroll'), statusEl = $('frameOptionsStatus');
@@ -674,7 +663,7 @@ function applyDesignMarks(marks) {
     api('/api/config/beta?admin=true', { method: 'POST', body: JSON.stringify({ enabled: on }) })
       .then((r) => {
         statusEl.textContent = on ? 'This frame is now enrolled in the beta channel.' : 'Beta enrollment switched off \u2014 normal colors.';
-        if (r && r.rebootScheduled) statusEl.textContent += ' The machine will reboot now.';
+        if (r && r.rebootScheduled) statusEl.textContent += ' The frame will reboot now.';
         repaintBeta(); // colors/section locks follow immediately
       })
       .catch((e) => { betaEl.checked = !on; toast('Could not change beta enrollment: ' + e.message, true); })
@@ -682,8 +671,7 @@ function applyDesignMarks(marks) {
   });
 
   if (!ADMIN_MODE) {
-    // The control is admin-only (the server enforces that too), so hide it
-    // instead of showing a dead toggle.
+    // Status is visible to everyone; the controls are admin-only (the server
+    // enforces that too), so hide them instead of showing dead toggles.
     betaEl.disabled = true;
-  }
-})();
+  }})();

@@ -31,7 +31,7 @@
           <label>Folder filter</label>
           <div class="chk-tools"><button type="button" id="chkAllBtn" class="mini-btn">Select all</button><button type="button" id="chkNoneBtn" class="mini-btn">Clear</button></div>
           <div id="folderChecks" class="folder-checks"></div>
-          <small>Check one or more folders — their subfolders play too. Check nothing to show everything.</small>
+          <small>Check one or more folders — their subfolders play too. Check nothing to show everything. Displays that have no folder filter of their own follow this selection.</small>
         </div>
         <div class="field">
           <label for="rotationSelect"></div>
@@ -50,78 +50,32 @@
       <p class="fineprint">The rotation above is a display rotation of the whole screen for an off-axis mounting.</p>
     </section>
 
-    <section class="settings-card">
-      <div class="settings-head" data-section="wifi"><h2>WiFi</h2><span class="hint" id="wifiHint">change this machine's network, or keep a rescue hotspot ready</span></div>
-      <div class="wifi-statusbox">
-        <p class="wifi-line" id="wifiLine">checking…</p>
-        <div class="ap-box" id="apBox" hidden>
-          <strong>&#x1F4E1; Rescue hotspot is broadcasting</strong> — if you can't reach this machine over Wi-Fi, connect to it:
-          <ul>
-            <li>SSID: <code id="apSsidText"></code></li>
-            <li>Password: <code id="apPassText"></code></li>
-            <li>This panel is then reachable at: <a id="apUrlLink" href="#"></a></li>
-          </ul>
-        </div>
-      </div>
-      <div class="settings-row">
-        <div class="field">
-          <label for="wifiNetList">Nearby networks</label>
-          <select id="wifiNetList"><option value="">scan to list…</option></select>
-          <button type="button" class="btn" id="wifiScanBtn">Scan</button>
-        </div>
-        <div class="field">
-          <label for="wifiSsid">Network (SSID)</label>
-          <input id="wifiSsid" type="text" placeholder="e.g. Home-WiFi" />
-        </div>
-        <div class="field">
-          <label for="wifiPass">Password</label>
-          <input id="wifiPass" type="password" autocomplete="off" placeholder="leave blank for an open network" />
-        </div>
-        <button type="button" class="btn primary" id="wifiConnectBtn">Connect &amp; save WiFi</button>
-      </div>
-      <div class="settings-row wifi-ap-row">
-        <div class="field field-inline">
-          <label for="apEnabled"><input type="checkbox" id="apEnabled" checked /> Fallback hotspot active when this machine has no Wi-Fi</label>
-        </div>
-        <div class="field">
-          <label for="apSsidInput">Hotspot SSID</label>
-          <input id="apSsidInput" type="text" placeholder="PhotoFrame-Setup" />
-        </div>
-        <button type="button" class="btn" id="apSaveBtn">Save hotspot settings</button>
-      </div>
-      <div class="settings-status" id="wifiStatus"></div>
-      <p class="fineprint">The hotspot is a rescue network: it only starts when this machine has no Wi-Fi connection of its own, and stops as soon as Wi-Fi comes back. The hotspot is open — no password — so any phone or laptop can join it. Change the SSID above before you need it, then join and open the panel to fix the WiFi here.</p>
-    </section>
-
-    <section class="settings-card">
-      <div class="settings-head" data-section="tailscale"><h2>Tailscale</h2><span class="hint" id="tsHint">sign this frame into your tailnet from a phone</span></div>
-      <p class="wifi-line" id="tsLine">checking…</p>
-      <button type="button" class="btn primary" id="tsLoginBtn" disabled>Show login QR</button>
-      <div id="tsQrBox" hidden>
-        <div class="ts-qr-row">
-          <img id="tsQrImg" alt="Tailscale login QR code" />
-          <div class="ts-qr-side">
-            <strong>Scan this with your phone</strong><br />
-            to log this frame into Tailscale — no typing, no auth key.<br />
-            <span id="tsAuthWrap"></span>
-          </div>
-        </div>
-      </div>
-      <p class="fineprint">Clicking "Show login QR" installs Tailscale on this frame if it isn't already there, then starts the sign-in — the installer's --tailscale flag pre-installs it too. The code disappears as soon as this frame is signed in. If your phone can't scan, use the tap-to-copy link below the QR instead.</p>
-    </section>
-
-    <section class="settings-card">
+            <section class="settings-card">
       <div class="settings-head" data-section="frame-options"><h2>Frame options</h2><span class="hint">beta enrollment</span></div>
       <div class="settings-row">
         <div class="field field-inline">
           <label for="betaEnroll"><input type="checkbox" id="betaEnroll" /> Enrolled in the beta channel</label>
           <small>Beta frames show colored section marks, pull design notes from GitHub and follow the beta update channel. Toggling this flips the frame's beta flag — colors update immediately.</small>
         </div>
-      </div>
+              </div>
       <div class="settings-status" id="frameOptionsStatus"></div>
     </section>
+
+    <section class="settings-card">
+      <div class="settings-head" data-section="displays"><h2>Displays</h2><span class="hint">independent screens with their own settings &amp; rotation — or duplicates</span></div>
+      <p class="fineprint">Each screen is opened in any browser window at <code>/display?d=N</code>. The master display (<code>d=1</code>, locked) is kept in the app; other displays either open it (free / independent) or mirror it and show the same show.</p>
+      <div id="displaysList" class="displays-list"></div>
+      <div class="settings-row">
+        <div class="field">
+          <label for="dupSelect">New display — duplicate of</label>
+          <select id="dupSelect"><option value="">Free display (default settings)</option><option value="1">Master (display 1) — mirror</option></select>
+        </div>
+        <button type="button" class="upload-btn" id="addDisplayBtn">Add display</button>
+      </div>
+      <div class="settings-status" id="displaysStatus"></div>
+    </section>
   </main>
-  <footer class="foot"><span>Node · Express · config server</span></footer>
+  <footer class="foot"><span>Node · Express · browser kiosk display</span></footer>
   <!-- USB import event modal -->
   <div id="usbModalOverlay" class="usb-overlay hidden">
     <div class="usb-modal" role="dialog" aria-modal="true" aria-labelledby="usbModalTitle">

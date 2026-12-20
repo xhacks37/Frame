@@ -156,21 +156,8 @@ body:not([data-beta="1"]) #betaIssueBtn { display: none; }
   font-weight: 600;
 }
 
-/* ---- WiFi card -------------------------------------------------------- */
-.wifi-statusbox { display: flex; flex-direction: column; gap: 10px; }
-.wifi-line { margin: 0; font-size: 13px; line-height: 1.5; padding: 10px 14px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--border); color: var(--muted); }
-.wifi-line.ok { border-color: rgba(74,222,128,.45); color: var(--text); }
-.wifi-line.ap { border-color: rgba(255,179,71,.55); color: var(--text); background: rgba(255,179,71,.06); }
-.wifi-line.offline { border-color: rgba(255,107,107,.45); }
-.ap-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--card); font-size: 13px; line-height: 1.6; }
-.ap-box strong { color: var(--accent); display: block; margin-bottom: 4px; font-weight: 600; }
-.ap-box ul { margin: 4px 0 0; padding-left: 18px; }
-.ap-box code { background: var(--card-2); border-radius: 5px; padding: 1px 6px; color: var(--ok); font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
-.ap-box a { color: var(--accent); text-decoration: underline; }
-.wifi-ap-row { align-items: flex-end; }
 .field-inline label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .field-inline input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
-#wifiNetList option:checked, #wifiNetList option:hover { background: var(--card-2); }
 
 /* USB import modal */
 .usb-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -183,12 +170,6 @@ body:not([data-beta="1"]) #betaIssueBtn { display: none; }
 .usb-warns { margin-top: 10px; padding: 9px 12px; border-radius: 9px; background: rgba(255,179,71,.08); border: 1px solid rgba(255,179,71,.35); color: #ffd2a1; font-size: 12.5px; line-height: 1.5; }
 .usb-time { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .usb-ok-btn { display: block; margin: 16px 0 0 auto; padding: 8px 26px; }
-
-/* Tailscale login QR */
-.ts-qr-row { display: flex; gap: 18px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
-.ts-qr-row img { width: 240px; height: auto; border-radius: 12px; background: #fff; padding: 6px; }
-.ts-qr-side { font-size: 13.5px; line-height: 1.55; color: var(--text); max-width: min(340px, 100%); }
-.ts-qr-side a { word-break: break-all; }
 
 /* ---------------------------------------------------------------------------
    Designer status marks — outside of the ENTIRE section: full-perimeter accent

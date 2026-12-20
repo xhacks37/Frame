@@ -1,16 +1,19 @@
-# Photo Frame — server-only build (Windows 11 / macOS / Linux)
+# Photo Frame — cross-platform build (Windows 11 / macOS / Linux)
 
-Cross-platform config-server build of the Digital Photo Frame app: **full beta
-parity minus the two frame-hardware pieces** — there is no browser display
-(`/display` + `/api/displays*`) and no built-in input lock. Everything else
-behaves exactly like beta.
+Cross-platform build of the Digital Photo Frame app: **beta's display model and
+settings UI, minus the frame-hardware networking pieces.** The browser kiosk
+displays (`/display?d=N` + `/api/displays*`) are back; WiFi setup/rescue
+hotspot and Tailscale login QR are removed entirely.
 
-| Stays (same as beta) | Removed / Linux-only |
+| Stays (same as beta) | Removed |
 |---|---|
-| WiFi setup + rescue hotspot, Tailscale login QR, USB auto-import, tag-drop hard links, SMB/account password change, designer status marks, power buttons, beta enrollment, playback settings | Browser displays (`/display?d=N`, `/api/displays*`) — no kiosk here |
-| Settings web UI, photo library + folder filters, current-photo control | Built-in input lock (`/api/system/inputs*`) — the frame is a config box |
-| Plain-HTTP server on port 3737 | TLS (`tls.js`), Socket.IO broadcast layer (UI polls instead) |
-| | Windows/macOS: nmcli WiFi status-only; rescue-hotspot watchdog, USB import and tag-drop Linux-only; tailscale install-on-demand Linux-only |
+| Browser displays (`/display?d=N`, `/api/displays*`), Socket.IO live sync, master display 1 locked (cannot be closed or deleted) | WiFi setup + rescue hotspot — entire feature (`wifi.js`, `/api/wifi/*`, `/api/hotspot`, watchdog) |
+| Settings web UI, photo library + folder filters, current-photo control, playback settings | Tailscale login QR — entire feature (binary discovery, login routes) |
+| USB auto-import, tag-drop hard links, SMB/account password change, designer status marks, power buttons, beta enrollment | Built-in input lock (`/api/system/inputs*`) and TLS (`tls.js`, HTTPS listener) |
+
+Plain HTTP server on port 3737 (`$PORT` overrides). A generic QR endpoint
+(`/api/qr?text=...`) stays — beta's WiFi/Tailscale pages were its only
+consumers, but `/display`'s empty-library import-guide overlay still uses it.
 
 ## Run from source
 
@@ -21,7 +24,8 @@ node server.js          # http://localhost:3737/   (set PORT=... to override)
 
 Photos are placed in `photos/` by file copy / network share — there is no web
 upload. The settings UI reads and writes `settings.json`, `current.json` and
-the admin files next to the server.
+the admin files next to the server. Displays open at `/display?d=2`, `d=3`, …;
+each can mirror or run its own photo settings.
 
 ## Build a standalone binary with pkg
 
@@ -39,7 +43,6 @@ written next to the executable.
 - **macOS**: Gatekeeper quarantine may require ad-hoc signing once per binary:
   `codesign --sign - photo-frame-macos-<arch>`
 - **Linux**: `chmod +x photo-frame-linux-x64` if downloaded from a release.
-- Port 443 needs root; the server defaults to 3737 precisely for that reason.
 
 ## Beta enrollment
 
