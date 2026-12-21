@@ -12,7 +12,8 @@ Section "Install"
   ; ---- stop any previous installation's service (best effort) --------------
   InitPluginsDir
   FileOpen $PFSecLogF "$TEMP\pf-install-debug.log" "a"
-  FileWrite $PFSecLogF "== install-section start ==$\r$\n"
+  FileWrite $PFSecLogF "== install-section start == build=${PFBUILDSTR} time=${__DATE__}/${__TIME__} exe=$EXEDIR$\r$\n"
+
   nsExec::Exec '"$SYSDIR\sc.exe" stop "${SVCNAME}"'
   Pop $0   ; 0 = stopped, 1+ = not running or already gone
 
@@ -51,6 +52,9 @@ Section "Install"
   ${If} $PhotosSel == ""
     StrCpy $PhotosSel "$INSTDIR\photos"
   ${EndIf}
+
+  ; Log the resolved folder selection so a later log tells us exactly what she chose.
+  FileWrite $PFSecLogF "photos=$PhotosSel instdir=$INSTDIR$\r$\n"
 
   FileOpen $PFParams "$PLUGINSDIR\pf-params.txt" w
   FileWrite $PFParams "$PhotosSel$\r$\n"
