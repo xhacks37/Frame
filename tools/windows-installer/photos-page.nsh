@@ -2,31 +2,54 @@
 ; inserted between the install directory and the install files pages by
 ; photoframe.nsi:   Page custom PFPhotosDirCreate
 ; (defines.nsh is included once, by photoframe.nsi, before this file)
+;
+; DEBUG BUILD NOTE: every step appends a marker line to
+; %TEMP%\pf-install-debug.log (append mode). Remove all log lines once the
+; install issue is solved.
+
+Var PFLogF
 
 Function PFPhotosDirCreate
+  FileOpen $PFLogF "$TEMP\pf-install-debug.log" "a"
+  FileWrite $PFLogF "== page-create start ==$\r$\n"
+
   ; Default to <install location>\photos - the install directory page has
   ; already populated $INSTDIR before this page is shown.
   StrCpy $PhotosSel "$INSTDIR\photos"
 
   ; Question text
+  FileWrite $PFLogF "A1 creating STATIC#1 ('$PhotosSel')$\r$\n"
   nsDialogs::CreateControl STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} \
     0 20 16 -40 20 "Where should Photo Frame store your photos?"
+  FileWrite $PFLogF "A2 done STATIC#1$\r$\n"
 
   ; One line of guidance
+  FileWrite $PFLogF "A3 creating STATIC#2$\r$\n"
   nsDialogs::CreateControl STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} \
     0 20 48 -40 36 "Leave it as-is, or type any folder on this PC. Photo Frame will create it if it is not there yet."
+  FileWrite $PFLogF "A4 done STATIC#2$\r$\n"
 
   ; The input box itself
+  FileWrite $PFLogF "A5 creating EDIT$\r$\n"
   nsDialogs::CreateControl EDIT ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS}|${ES_AUTOHSCROLL}|${WS_TABSTOP} \
     ${WS_EX_CLIENTEDGE} 20 95 -40 18 "$PhotosSel"
   Pop $PhotosEdit
+  FileWrite $PFLogF "A6 after Pop HWND=$PhotosEdit$\r$\n"
 
   ; The box is prefilled with a valid path, so enable Next right away; the
   ; OnChange callback keeps it in sync once the user starts editing.
+  FileWrite $PFLogF "A7 GetFunctionAddress$\r$\n"
   GetFunctionAddress $0 PFPhotosDirChanged
+  FileWrite $PFLogF "A8 fn=$0$\r$\n"
+  FileWrite $PFLogF "A9 nsDialogs::OnChange$\r$\n"
   nsDialogs::OnChange $PhotosEdit $0
-  SendMessage $HWNDPARENT ${WM_NEXTDLGCTL} $PhotosEdit 1
+  FileWrite $PFLogF "A10 OnChange registered; HWNDPARENT=$HWNDPARENT$\r$\n"
 
+  ; Give the edit initial focus (standard NSIS custom-page idiom)
+  SendMessage $HWNDPARENT ${WM_NEXTDLGCTL} $PhotosEdit 1
+  FileWrite $PFLogF "A11 WM_NEXTDLGCTL sent$\r$\n"
+
+  FileWrite $PFLogF "A12 nsDialogs::Show$\r$\n"
   nsDialogs::Show
 FunctionEnd
 
@@ -38,18 +61,22 @@ Function PFPhotosDirChanged
   ; nsDialogs pushes the control's HWND onto the stack when it calls us;
   ; leaving it there corrupts the stack on every event - must be popped.
   Pop $0
+  FileWrite $PFLogF "B0 OnChange fired$\r$\n"
   ; Length of what is currently in the box
   System::Call "user32::GetWindowTextLengthW(p$PhotosEdit).r0"   ; $0 = length
 
   ${If} $0 == "0"
     ; nothing typed yet - keep Next disabled
+    FileWrite $PFLogF "B1 empty -> disable Next$\r$\n"
     GetDlgItem $0 $HWNDPARENT 1
     EnableWindow $0 0
   ${Else}
     ; remember the typed path and enable Next
     System::Call "user32::GetWindowTextW(p$PhotosEdit,t.r1,i${NSIS_MAX_STRLEN})"   ; $1 = text
     StrCpy $PhotosSel $1
+    FileWrite $PFLogF "B2 got text: $PhotosSel$\r$\n"
     GetDlgItem $0 $HWNDPARENT 1
     EnableWindow $0 1
   ${EndIf}
+  FileWrite $PFLogF "B3 done$\r$\n"
 FunctionEnd
