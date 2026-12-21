@@ -26,7 +26,7 @@ Var PFLogF
 
 Function PFPhotosDirCreate
   FileOpen $PFLogF "$TEMP\pf-install-debug.log" "a"
-  FileWrite $PFLogF "== page-create start ==$\r$\n"
+  FileWrite $PFLogF "== page-create start == build=${PFBUILDSTR} time=${__DATE__}/${__TIME__} exe=$EXEDIR$\r$\n"
 
   ; v4: create this page's own dialog container BEFORE any control, exactly
   ; like every official nsDialogs custom page (Examples/nsDialogs/welcome.nsi

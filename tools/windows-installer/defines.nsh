@@ -54,7 +54,7 @@ RequestExecutionLevel admin
 ; recorded by the OnChange callback into $PhotosSel (photos-page.nsh), which
 ; the "Install" section later hands to the service as its PHOTOFRAME_PHOTOS_DIR
 ; environment value (server.js reads that name, see server.js line ~42).
-!define PFBUILDSTR "v5.2"
+!define PFBUILDSTR "v5.3"
 
 Var PhotosSel      ; path collected from the custom page
 Var PhotosEdit     ; nsDialogs handle of the path input box
