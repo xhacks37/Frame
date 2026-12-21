@@ -7,6 +7,16 @@
 ; %TEMP%\pf-install-debug.log (append mode). Remove all log lines once the
 ; install issue is solved.
 ;
+; v4 fix (crash at first nsDialogs::CreateControl, A1-only log, 6 identical
+; reports from Rhea's machine, WER fault offset 0x1a92 in nsDialogs.dll):
+;  - this page now calls "nsDialogs::Create 1018" + Pop FIRST, before any
+;    CreateControl - exactly like every official nsDialogs custom page
+;    (Examples/nsDialogs/welcome.nsi::nsDialogsDirectory) and MUI's own
+;    Welcome/Finish pages. The plugin's globals (g_dialog.controls etc.) are
+;    only valid after a successful Create; v3 jumped straight to CreateControl
+;    on state left over from MUI's never-destroyed Welcome dialog, and the
+;    first control store then hit stale/freed memory and crashed.
+;
 ; v3 fixes vs v2 (crash at first nsDialogs::CreateControl, A1-only log):
 ;  - every CreateControl call is a SINGLE physical line (no "\" continuation)
 ;  - every CreateControl handle is popped off NSIS's stack right after it is
@@ -17,6 +27,17 @@ Var PFLogF
 Function PFPhotosDirCreate
   FileOpen $PFLogF "$TEMP\pf-install-debug.log" "a"
   FileWrite $PFLogF "== page-create start ==$\r$\n"
+
+  ; v4: create this page's own dialog container BEFORE any control, exactly
+  ; like every official nsDialogs custom page (Examples/nsDialogs/welcome.nsi
+  ; ::nsDialogsDirectory) and MUI's Welcome/Finish pages. Skipping it leaves
+  ; the plugin's globals stale from MUI's never-destroyed Welcome dialog, and
+  ; the first CreateControl then crashes inside nsDialogs.dll (WER offset
+  ; 0x1a92 - the faulting store into the controls array).
+  FileWrite $PFLogF "A0 creating dialog container (Create 1018)$\r$\n"
+  nsDialogs::Create 1018
+  Pop $0
+  FileWrite $PFLogF "A0b Create handle=$0$\r$\n"
 
   ; Default to <install location>\photos - the install directory page has
   ; already populated $INSTDIR before this page is shown.
