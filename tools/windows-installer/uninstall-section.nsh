@@ -90,11 +90,19 @@ Section Uninstall
 
   ${If} $UnPhotosDir == "FAILED"
     StrCpy $PFWarnMsg "The photo library could not be moved out of the install tree - it has been left where it is and the install folder was kept."
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$PFWarnMsg"
+    ; Silent installs must never block on a dialog nobody can see (hangs under /S).
+    ${If} ${Silent}
+    ${Else}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$PFWarnMsg"
+    ${EndIf}
   ${ElseIf} $UnPhotosDir == ""
     ; Nothing printed (the script itself could not run): leave the tree alone.
     StrCpy $PFWarnMsg "The photo library protection step could not run - the install folder has been kept."
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$PFWarnMsg"
+    ; Silent installs must never block on a dialog nobody can see (hangs under /S).
+    ${If} ${Silent}
+    ${Else}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$PFWarnMsg"
+    ${EndIf}
   ${EndIf}
 
   ; ---- remove the rest of the install tree ------------------------------------

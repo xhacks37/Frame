@@ -1,18 +1,31 @@
 ; Section "Install" - copies the app, registers the Windows service (registry),
 ; the firewall rule and the Add/Remove Programs entry. Included by photoframe.nsi.
+;
+; DEBUG BUILD NOTE: step markers are appended to %TEMP%\pf-install-debug.log
+; (the same file the wizard page writes to). Remove all log lines once the
+; install issue is solved. The PowerShell setup script's exit code and stdout
+; are logged as well, so a failed service-registration step can be diagnosed.
+
+Var PFSecLogF
 
 Section "Install"
   ; ---- stop any previous installation's service (best effort) --------------
   InitPluginsDir
+  FileOpen $PFSecLogF "$TEMP\pf-install-debug.log" "a"
+  FileWrite $PFSecLogF "== install-section start ==$\r$\n"
   nsExec::Exec '"$SYSDIR\sc.exe" stop "${SVCNAME}"'
   Pop $0   ; 0 = stopped, 1+ = not running or already gone
 
   ; ---- application files ----------------------------------------------------
   ; dist/ sits two levels up: tools/windows-installer -> <repo>\dist
+  FileWrite $PFSecLogF "copying app binary$\r$\n"
   File "${__FILEDIR__}\..\..\dist\${EXE}"
+  FileWrite $PFSecLogF "app files copied$\r$\n"
 
   ; ---- uninstaller ------------------------------------------------------------
+  FileWrite $PFSecLogF "creating uninstaller$\r$\n"
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  FileWrite $PFSecLogF "uninstaller written$\r$\n"
 
   ; ---- register the Windows service (registry) ------------------------------
   ; A service definition in HKLM\SYSTEM\CurrentControlSet\Services is a fully
@@ -32,6 +45,13 @@ Section "Install"
   ; lines, so any characters are safe (no quoting games on arguments). NSIS writes
   ; in the system code page; PowerShell reads it back with -Encoding Default so
   ; both sides always agree on non-ASCII names.
+  ; A silent install never renders the wizard page, so $PhotosSel is empty
+  ; there - fall back to a photos subfolder of the install directory instead
+  ; of letting the setup script reject an empty path (exit code 2).
+  ${If} $PhotosSel == ""
+    StrCpy $PhotosSel "$INSTDIR\photos"
+  ${EndIf}
+
   FileOpen $PFParams "$PLUGINSDIR\pf-params.txt" w
   FileWrite $PFParams "$PhotosSel$\r$\n"
   FileClose $PFParams
@@ -64,7 +84,7 @@ Section "Install"
   FileWrite $PFSetup "} elseif (-not ((Get-Item -LiteralPath $$photosDir).Attributes -band 16)) { exit 2 }$\r$\n"
   FileWrite $PFSetup "$\r$\n"
   FileWrite $PFSetup "# Record the library location on the service environment (MultiString).$\r$\n"
-  FileWrite $PFSetup "New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\'${SVCNAME}' -Name 'Environment' -PropertyType MultiString -Value @('PHOTOFRAME_PHOTOS_DIR=' + $$photosDir) -Force$\r$\n"
+  FileWrite $PFSetup "New-ItemProperty -Path ('HKLM:\SYSTEM\CurrentControlSet\Services\' + '${SVCNAME}') -Name 'Environment' -PropertyType MultiString -Value @('PHOTOFRAME_PHOTOS_DIR=' + $$photosDir) -Force$\r$\n"
   FileWrite $PFSetup "$\r$\n"
   FileWrite $PFSetup "# Start the service and give it a bounded amount of time to reach RUNNING.$\r$\n"
   FileWrite $PFSetup "Start-Service -Name '${SVCNAME}'$\r$\n"
@@ -79,10 +99,17 @@ Section "Install"
   nsExec::ExecToStack '"$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\pf-setup.ps1"'
   Pop $0   ; exit code of the setup script
   Pop $1   ; its console output (kept for diagnostics)
+  FileWrite $PFSecLogF "pf-setup.ps1 exit=$0 stdout=[$1]"
 
   ${If} $0 <> "0"
     StrCpy $PFWarnMsg "The Photo Frame service setup step failed (exit code $0). The app files have been removed - run the installer again to retry."
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$PFWarnMsg"
+    ; Only show the dialog when interactive; a silent install must never block
+    ; on a MessageBox nobody can see or click (it hangs forever under /S).
+    ${If} ${Silent}
+      FileWrite $PFSecLogF "silent install: skipping warning dialog"
+    ${Else}
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$PFWarnMsg"
+    ${EndIf}
     ; Best-effort removal of a half-registered service before wiping files.
     nsExec::Exec '"$SYSDIR\sc.exe" delete "${SVCNAME}" /y'
     Pop $0   ; result ignored - "service does not exist" is fine here
@@ -109,5 +136,8 @@ Section "Install"
 
   ; ---- start menu shortcut ----------------------------------------------------
   CreateShortcut "$SMPROGRAMS\${APPNAME}.lnk" "$INSTDIR\${EXE}" "" $INSTDIR
+
+  FileWrite $PFSecLogF "== install-section done =="
+  FileClose $PFSecLogF
 
 SectionEnd
