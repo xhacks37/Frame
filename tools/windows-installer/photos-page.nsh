@@ -6,6 +6,11 @@
 ; DEBUG BUILD NOTE: every step appends a marker line to
 ; %TEMP%\pf-install-debug.log (append mode). Remove all log lines once the
 ; install issue is solved.
+;
+; v3 fixes vs v2 (crash at first nsDialogs::CreateControl, A1-only log):
+;  - every CreateControl call is a SINGLE physical line (no "\" continuation)
+;  - every CreateControl handle is popped off NSIS's stack right after it is
+;    created (nsDialogs pushes each one; leaving them there unbalances the stack)
 
 Var PFLogF
 
@@ -19,20 +24,19 @@ Function PFPhotosDirCreate
 
   ; Question text
   FileWrite $PFLogF "A1 creating STATIC#1 ('$PhotosSel')$\r$\n"
-  nsDialogs::CreateControl STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} \
-    0 20 16 -40 20 "Where should Photo Frame store your photos?"
+  nsDialogs::CreateControl STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 20 16 -40 20 "Where should Photo Frame store your photos?"
+  Pop $0
   FileWrite $PFLogF "A2 done STATIC#1$\r$\n"
 
   ; One line of guidance
   FileWrite $PFLogF "A3 creating STATIC#2$\r$\n"
-  nsDialogs::CreateControl STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} \
-    0 20 48 -40 36 "Leave it as-is, or type any folder on this PC. Photo Frame will create it if it is not there yet."
+  nsDialogs::CreateControl STATIC ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS} 0 20 48 -40 36 "Leave it as-is, or type any folder on this PC. Photo Frame will create it if it is not there yet."
+  Pop $0
   FileWrite $PFLogF "A4 done STATIC#2$\r$\n"
 
   ; The input box itself
   FileWrite $PFLogF "A5 creating EDIT$\r$\n"
-  nsDialogs::CreateControl EDIT ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS}|${ES_AUTOHSCROLL}|${WS_TABSTOP} \
-    ${WS_EX_CLIENTEDGE} 20 95 -40 18 "$PhotosSel"
+  nsDialogs::CreateControl EDIT ${WS_VISIBLE}|${WS_CHILD}|${WS_CLIPSIBLINGS}|${ES_AUTOHSCROLL}|${WS_TABSTOP} ${WS_EX_CLIENTEDGE} 20 95 -40 18 "$PhotosSel"
   Pop $PhotosEdit
   FileWrite $PFLogF "A6 after Pop HWND=$PhotosEdit$\r$\n"
 
